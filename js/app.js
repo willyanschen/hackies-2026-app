@@ -182,7 +182,7 @@
     g.innerHTML = html;
     return g;
   }
-  const brandHTML = `<div class="gate-brand"><img class="gate-logo" src="img/logo-garrafa.png?v=20261208" alt="" width="256" height="256">
+  const brandHTML = `<div class="gate-brand"><img class="gate-logo" src="img/logo-brs-branca.png?v=20261208b" alt="BRS Robótica Submarina" width="401" height="238">
     <span class="brand-text"><b>Garrafa de alimentação</b><small>Gestão do projeto</small></span></div>`;
 
   function setupScreen() {
