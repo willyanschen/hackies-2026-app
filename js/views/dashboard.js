@@ -29,8 +29,6 @@
           <a class="shortcut" href="#/anotacoes">${U.icon('inbox')}<span>Anotações</span></a>
           <a class="shortcut" href="#/custos">${U.icon('wallet')}<span>Custo da garrafa<small>por garrafa, em US$</small></span></a>
           <a class="shortcut" href="#/documentos">${U.icon('file')}<span>Documentos</span></a>
-          ${vis ? '' : `<a class="shortcut" href="#/apresentacao">${U.icon('slides')}<span>Apresentação<small>da garrafa</small></span></a>
-          <a class="shortcut" href="${U.esc(HK.obsidianHref('00 - Painel Principal'))}" title="Abre o vault no Obsidian (precisa do Obsidian instalado com o vault)">${U.icon('book')}<span>Vault Obsidian</span></a>`}
         </div>
 
         <h2 class="section-title">Situação atual</h2>
