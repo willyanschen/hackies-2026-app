@@ -135,7 +135,7 @@
     el.insertAdjacentHTML('beforeend', `
       <div class="cards cols-2">
         <div class="card"><div class="card-head">${U.icon('download')}<h3>Backup completo (JSON)</h3></div>
-          <p>Baixa todas as tabelas em um único arquivo, incluindo o histórico. Guarde uma cópia periodicamente (por exemplo, ao fim de cada etapa da competição).</p>
+          <p>Baixa todas as tabelas em um único arquivo, incluindo o histórico. Guarde uma cópia periodicamente (por exemplo, uma vez por semana).</p>
           <button class="btn btn-primary" id="b-json">${U.icon('download')} Baixar backup JSON</button></div>
         <div class="card"><div class="card-head">${U.icon('list')}<h3>Tabelas em CSV (para reimportação)</h3></div>
           <p>CSV padrão (vírgula, valores brutos) compatível com o importador do Supabase (Table Editor → Insert → Import data from CSV).</p>
@@ -149,7 +149,7 @@
       try {
         const out = { gerado_em: new Date().toISOString(), origem: HK.db.mode, tabelas: {} };
         for (const t of TABELAS_BACKUP) out.tabelas[t] = await listAll(t);
-        U.download(`hackies2026-backup-${U.stamp()}.json`, JSON.stringify(out, null, 2), 'application/json');
+        U.download(`garrafa-backup-${U.stamp()}.json`, JSON.stringify(out, null, 2), 'application/json');
         U.toast('Backup gerado.');
       } catch (err) { U.toast(U.errMsg(err), 'error'); }
       b.disabled = false; b.innerHTML = `${U.icon('download')} Baixar backup JSON`;

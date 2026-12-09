@@ -8,9 +8,8 @@
   HK.views.dashboard = {
     async render(el, route, alive) {
       const vis = HK.perm.visitante(); // visitante: vê tudo, menos o histórico (RLS não libera) e o vault local
-      const [tickets, documentos, hist] = await Promise.all([
-        HK.db.list('tickets'),
-        HK.db.list('documentos'), vis ? [] : HK.db.list('historico', { limit: 10 }),
+      const [tickets, hist] = await Promise.all([
+        HK.db.list('tickets'), vis ? [] : HK.db.list('historico', { limit: 10 }),
       ]);
       if (!alive()) return;
 
@@ -19,20 +18,10 @@
       const pend = tickets.filter((t) => ['Nova', 'Em análise', 'Em andamento'].includes(t.status));
       const urg = pend.filter((t) => ['Urgente', 'Alta'].includes(t.prioridade)).length;
 
-      // prazos de todas as áreas
-      const prazos = [
-        ...documentos.filter((d) => d.prazo && !['Enviado', 'Aprovado'].includes(d.status)).map((d) => ({ tipo: 'Documento', nome: d.nome, prazo: d.prazo, status: d.status, href: '#/documentos' })),
-        ...pend.filter((t) => t.prazo).map((t) => ({ tipo: 'Anotação', nome: t.titulo, prazo: t.prazo, status: 'a fazer', href: '#/anotacoes' })),
-      ].sort((a, b) => a.prazo.localeCompare(b.prazo)).slice(0, 7);
-      const prox = prazos.find((p) => U.daysUntil(p.prazo) >= 0);
-
-      const prazoCls = (iso) => { const n = U.daysUntil(iso); return n < 0 ? 'overdue' : n <= 3 ? 'soon' : 'muted'; };
-
       el.innerHTML = `
         <div class="card hero">
-          <div><h2>HackIES 2026 · Desafio D02 — Alimentação elétrica de ROVs</h2>
-            <p>Arquitetura de conversão CC-CC: entrada de referência de 600 V, saída de 15 V e potência de referência de 1.500 W (guia v1.1, p. 4). Equipe: ${HK.state.integrantes.map((i) => U.esc(i.nome)).join(', ')}.</p></div>
-          ${prox ? `<div class="notice"><b>Próximo prazo:</b> ${U.esc(prox.nome)} — ${U.fmtDate(prox.prazo)} <span class="${prazoCls(prox.prazo)}">(${U.prazoLabel(prox.prazo)})</span></div>` : ''}
+          <div><h2>Garrafa de alimentação para ROV</h2>
+            <p>Conversor CC-CC dentro de uma garrafa submarina: entrada de 600 V, saída de 15 V e 1.500 W (100 A). Equipe: ${HK.state.integrantes.map((i) => U.esc(i.nome)).join(', ')}.</p></div>
         </div>
 
         <h2 class="section-title">Atalhos</h2>
@@ -40,7 +29,7 @@
           <a class="shortcut" href="#/anotacoes">${U.icon('inbox')}<span>Anotações</span></a>
           <a class="shortcut" href="#/custos">${U.icon('wallet')}<span>Custo da garrafa<small>por garrafa, em US$</small></span></a>
           <a class="shortcut" href="#/documentos">${U.icon('file')}<span>Documentos</span></a>
-          ${vis ? '' : `<a class="shortcut" href="#/apresentacao">${U.icon('slides')}<span>Apresentação<small>pitch D02</small></span></a>
+          ${vis ? '' : `<a class="shortcut" href="#/apresentacao">${U.icon('slides')}<span>Apresentação<small>da garrafa</small></span></a>
           <a class="shortcut" href="${U.esc(HK.obsidianHref('00 - Painel Principal'))}" title="Abre o vault no Obsidian (precisa do Obsidian instalado com o vault)">${U.icon('book')}<span>Vault Obsidian</span></a>`}
         </div>
 
@@ -52,13 +41,7 @@
           ${U.kpi('Custo máximo da garrafa', usd(cg.max, 0), '<a href="#/custos">uma garrafa só · ver a lista</a>', { icon: 'wallet' })}
         </div>
 
-        <div class="cards cols-3">
-          <div class="card"><div class="card-head">${U.icon('clock')}<h3>Próximos prazos</h3></div>
-            ${prazos.length ? `<ul class="list">${prazos.map((p) => `<li><span class="tag">${p.tipo}</span>
-              <span class="grow"><a href="${p.href}"><b>${U.esc(p.nome)}</b></a><small>${U.esc(p.status)}</small></span>
-              <span class="nowrap right"><b class="num">${U.fmtDate(p.prazo)}</b><br><small class="${prazoCls(p.prazo)}">${U.prazoLabel(p.prazo)}</small></span></li>`).join('')}</ul>`
-              : U.empty('Nenhum prazo em aberto.')}
-          </div>
+        <div class="cards cols-2">
           <div class="card"><div class="card-head">${U.icon('inbox')}<h3>O que fazer</h3><a href="#/anotacoes" class="btn btn-sm btn-ghost">Abrir</a></div>
             ${pend.length ? `<ul class="list">${pend.sort((a, b) => PRIO[a.prioridade] - PRIO[b.prioridade] || a.criado_em.localeCompare(b.criado_em)).slice(0, 6).map((t) => `<li>
               <span class="grow"><a href="#/anotacoes"><b>${U.esc(t.titulo)}</b></a>${t.prazo ? `<small>até ${U.fmtDate(t.prazo)}</small>` : ''}</span>

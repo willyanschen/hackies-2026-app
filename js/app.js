@@ -1,4 +1,4 @@
-/* HackIES 2026 · núcleo: inicialização, autenticação, permissões, navegação. */
+/* Garrafa de alimentação · núcleo: inicialização, autenticação, permissões, navegação. */
 (function (HK) {
   'use strict';
   const U = HK.util;
@@ -156,7 +156,7 @@
     const view = HK.views[item.view];
     renderNav(item.route);
     U.$('#page-title').textContent = item.label;
-    document.title = `${item.label} · HackIES 2026`;
+    document.title = `${item.label} · Garrafa de alimentação`;
     closeSidebar();
     const el = U.$('#view');
     const seq = ++renderSeq;
@@ -182,8 +182,8 @@
     g.innerHTML = html;
     return g;
   }
-  const brandHTML = `<div class="gate-brand"><img class="gate-logo" src="img/logo-hackies-2026-branca.png" alt="HackIES 2026" width="583" height="240">
-    <span class="brand-text"><small>Gestão do projeto · D02</small></span></div>`;
+  const brandHTML = `<div class="gate-brand"><img class="gate-logo" src="img/logo-garrafa.png?v=20261208" alt="" width="256" height="256">
+    <span class="brand-text"><b>Garrafa de alimentação</b><small>Gestão do projeto</small></span></div>`;
 
   function setupScreen() {
     const g = gate(`<div class="gate-card wide">${brandHTML}

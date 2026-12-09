@@ -74,7 +74,7 @@
         ${U.field('Categoria', `<select name="categoria" required>${U.opts(cats(), d.categoria, { empty: '— selecione —' })}</select>`, { req: true, hint: '<a href="#" data-gerenciar-cat>Criar ou editar categorias</a>' })}
         ${U.field('Status', `<select name="status" required>${U.opts(STATUS, d.status)}</select>`, { req: true })}
         ${U.field('Responsável', `<select name="responsavel_id">${HK.integranteOpts(d.responsavel_id, '— a definir —')}</select>`)}
-        ${U.field('Solicitante', `<input type="text" name="solicitante" placeholder="ex.: Organização HackIES, BRS, equipe" value="${U.esc(d.solicitante)}">`)}
+        ${U.field('Solicitante', `<input type="text" name="solicitante" placeholder="ex.: BRS, fornecedor, equipe" value="${U.esc(d.solicitante)}">`)}
         ${U.field('Data da solicitação', `<input type="date" name="data_solicitacao" value="${U.esc(d.data_solicitacao || '')}">`)}
         ${U.field('Prazo', `<input type="date" name="prazo" value="${U.esc(d.prazo || '')}">`)}
         ${U.field('Data de envio', `<input type="date" name="data_envio" value="${U.esc(d.data_envio || '')}">`)}

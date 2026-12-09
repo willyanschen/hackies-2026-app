@@ -13,7 +13,7 @@
     async render(el, route, alive) {
       el.innerHTML = `
         <div class="apr-palco" id="apr-palco">
-          <iframe class="apr-pitch" src="pitch-d02/" title="Pitch D02 — garrafa de alimentação" allow="fullscreen" allowfullscreen></iframe>
+          <iframe class="apr-pitch" src="pitch-d02/" title="Apresentação da garrafa de alimentação" allow="fullscreen" allowfullscreen></iframe>
           <div class="apr-acoes">
             <a class="btn btn-sm" href="pitch-d02/" target="_blank" rel="noopener">${U.icon('external')}<span>Abrir em outra aba</span></a>
             <button class="btn btn-sm apr-tela-cheia" type="button" aria-pressed="false">

@@ -72,14 +72,15 @@ small { font-size: 12px; }
 .gate-card ol { padding-left: 20px; color: var(--text-2); }
 .gate-card ol li { margin-bottom: 6px; }
 .gate-card code { font-family: var(--mono); font-size: 12.5px; background: var(--surface-3); padding: 1px 5px; border-radius: 4px; }
-.gate-brand { display: flex; flex-direction: column; align-items: flex-start; gap: 8px; margin-bottom: 20px; }
-.gate-logo { display: block; width: 168px; height: auto; }
+.gate-brand { display: flex; align-items: center; gap: 12px; margin-bottom: 20px; }
+.gate-logo { display: block; width: 52px; height: 52px; flex: none; }
+.gate-brand .brand-text b { font-size: 17px; }
 
 /* ---------- layout ---------- */
 .shell { display: flex; min-height: 100vh; }
 .sidebar { width: var(--sidebar-w); flex: none; background: var(--surface); border-right: 1px solid var(--border); display: flex; flex-direction: column; position: sticky; top: 0; height: 100vh; }
-.brand { display: flex; flex-direction: column; align-items: flex-start; gap: 6px; padding: 18px 16px 14px; }
-.brand-logo { display: block; width: 116px; height: auto; transform-origin: left top; transition: transform .2s cubic-bezier(.2, .8, .2, 1); }
+.brand { display: flex; align-items: center; gap: 10px; padding: 18px 14px 14px; }
+.brand-logo { display: block; width: 36px; height: 36px; flex: none; }
 .brand-mark { width: 32px; height: 32px; border-radius: 9px; background: var(--accent); color: var(--accent-ink); display: grid; place-items: center; flex: none; }
 .brand-mark svg { width: 18px; height: 18px; }
 .brand-text { display: flex; flex-direction: column; line-height: 1.2; }
@@ -426,7 +427,6 @@ table.table { width: 100%; border-collapse: collapse; font-size: 13px; }
   .shell::before { content: ""; position: fixed; left: 64px; top: 0; bottom: 0; width: 1px; background: var(--border); z-index: 49; }
   .nav a { padding: 9px 13px; white-space: nowrap; }
   .brand { white-space: nowrap; }
-  .sidebar:not(:hover):not(:focus-within) .brand-logo { transform: scale(.38) translateY(58px); }
   .sidebar .brand-text, .sidebar .nav a > span, .sidebar .nav a > .ic.muted, .sidebar .sidebar-foot .chip > span { opacity: 0; transition: opacity .12s; }
   .sidebar:hover .brand-text, .sidebar:hover .nav a > span, .sidebar:hover .nav a > .ic.muted, .sidebar:hover .sidebar-foot .chip > span,
   .sidebar:focus-within .brand-text, .sidebar:focus-within .nav a > span, .sidebar:focus-within .nav a > .ic.muted, .sidebar:focus-within .sidebar-foot .chip > span { opacity: 1; transition-delay: .06s; }

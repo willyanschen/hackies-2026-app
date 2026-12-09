@@ -1,4 +1,4 @@
-/* HackIES 2026 · utilitários compartilhados (sem dependências). */
+/* Garrafa de alimentação · utilitários compartilhados (sem dependências). */
 (function (HK) {
   'use strict';
   const U = (HK.util = {});
