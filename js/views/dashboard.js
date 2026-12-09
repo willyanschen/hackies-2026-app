@@ -42,12 +42,12 @@
         <div class="cards cols-2">
           <div class="card"><div class="card-head">${U.icon('inbox')}<h3>O que fazer</h3><a href="#/anotacoes" class="btn btn-sm btn-ghost">Abrir</a></div>
             ${pend.length ? `<ul class="list">${pend.sort((a, b) => PRIO[a.prioridade] - PRIO[b.prioridade] || a.criado_em.localeCompare(b.criado_em)).slice(0, 6).map((t) => `<li>
-              <span class="grow"><a href="#/anotacoes"><b>${U.esc(t.titulo)}</b></a>${t.prazo ? `<small>até ${U.fmtDate(t.prazo)}</small>` : ''}</span>
+              <span class="grow"><a href="#/anotacoes"><b>${U.esc(t.titulo)}</b></a></span>
               ${['Urgente', 'Alta'].includes(t.prioridade) ? U.chip('Importante', 'warning') : ''}</li>`).join('')}</ul>` : U.empty('Nada pendente.')}
           </div>
           ${vis ? `<div class="card"><div class="card-head">${U.icon('check')}<h3>Feito recentemente</h3><a href="#/anotacoes" class="btn btn-sm btn-ghost">Abrir</a></div>
             ${(() => { const feitas = tickets.filter((t) => t.status === 'Concluída').sort((a, b) => String(b.data_conclusao || '').localeCompare(String(a.data_conclusao || ''))).slice(0, 6);
-              return feitas.length ? `<ul class="list">${feitas.map((t) => `<li><span class="grow"><a href="#/anotacoes"><b>${U.esc(t.titulo)}</b></a><small>${t.data_conclusao ? `feito em ${U.fmtDate(t.data_conclusao)}` : ''}</small></span>
+              return feitas.length ? `<ul class="list">${feitas.map((t) => `<li><span class="grow"><a href="#/anotacoes"><b>${U.esc(t.titulo)}</b></a></span>
               ${U.chip(t.status)}</li>`).join('')}</ul>` : U.empty('Nada concluído ainda.'); })()}
           </div>` : `<div class="card"><div class="card-head">${U.icon('history')}<h3>Últimas atualizações</h3><a href="#/admin/historico" class="btn btn-sm btn-ghost">Histórico</a></div>
             ${hist.length ? `<ul class="timeline">${hist.slice(0, 8).map((h) => { const x = HK.histTexto(h); return `<li>${U.icon(h.acao === 'INSERT' ? 'plus' : h.acao === 'DELETE' ? 'trash' : 'edit')}

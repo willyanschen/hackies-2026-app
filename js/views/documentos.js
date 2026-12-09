@@ -1,29 +1,28 @@
-/* Gestão operacional de documentos (com versões e anexos). */
+/* Documentos do projeto da garrafa (com versões e anexos). Desde 08/12/2026, sem o fluxo da competição
+ * (solicitante, envio, prazo, entregável): os campos seguem no banco, mas não aparecem nem são editados aqui. */
 (function (HK) {
   'use strict';
   const U = HK.util;
 
   // Categorias vêm do banco (tabela categorias_documento) e são editáveis pela equipe.
   const cats = () => D.cats.map((c) => c.nome);
-  const STATUS = ['Não solicitado', 'Solicitado', 'Em preparação', 'Em revisão', 'Pronto para envio', 'Enviado', 'Aprovado', 'Pendente de correção'];
+  // Status no banco (restrição da tabela) → rótulo do projeto. Os antigos da competição caem no mais próximo.
+  const STATUS = ['Em preparação', 'Em revisão', 'Aprovado'];
+  const ROTULO = { 'Em preparação': 'Em andamento', 'Em revisão': 'Em revisão', 'Aprovado': 'Concluído',
+    'Não solicitado': 'Em andamento', 'Solicitado': 'Em andamento', 'Pendente de correção': 'Em revisão', 'Pronto para envio': 'Concluído', 'Enviado': 'Concluído' };
+  const rotulo = (v) => ROTULO[v] || v;
+  const statusOpts = (sel) => STATUS.map((v) => `<option value="${v}" ${rotulo(sel) === ROTULO[v] ? 'selected' : ''}>${ROTULO[v]}</option>`).join('');
   const CAT_DESC = {
+    'Projeto': 'Documento final, documentação técnica, proposta e memórias de cálculo da garrafa.',
     'Pesquisa': 'Artigos, normas, datasheets e materiais de pesquisa.',
-    'Currículos': 'Currículos, minibiografias, comprovantes e informações acadêmicas da equipe.',
-    'Competição': 'Edital, guias, regulamentos, comunicados oficiais e formulários.',
-    'Entregáveis': 'Documento de Ideação, vídeo, relatórios, diagramas, memórias de cálculo e simulações.',
-    'Apresentação': 'Slides, roteiros, imagens e diagramas finais.',
-    'Administrativo': 'Autorizações, declarações e documentos administrativos.',
-    'Outros': 'Demais documentos e materiais de apoio.',
-    'Descartados': 'Documentos que não serão usados; ficam guardados só para consulta.',
+    'Referências': 'Materiais de consulta e documentos de origem do projeto.',
   };
-  /** Categoria que fica sempre por último, mesmo que outras sejam criadas depois. */
-  const CAT_FINAL = 'Descartados';
-  const st = { q: '', categoria: '', status: '', responsavel: '' };
-  let D = { docs: [], versoes: [], entregaveis: [], cats: [] };
+  const st = { q: '', categoria: '' };
+  let D = { docs: [], versoes: [], cats: [] };
 
   async function load() {
-    const [docs, versoes, entregaveis, catsDb] = await Promise.all([HK.db.list('documentos', { order: 'nome', asc: true }), HK.db.list('documento_versoes'), HK.db.list('entregaveis', { order: 'prazo', asc: true }), HK.db.list('categorias_documento', { order: 'ordem', asc: true })]);
-    D = { docs, versoes, entregaveis, cats: catsDb.sort((a, b) => (a.nome === CAT_FINAL) - (b.nome === CAT_FINAL)) };
+    const [docs, versoes, cats] = await Promise.all([HK.db.list('documentos', { order: 'nome', asc: true }), HK.db.list('documento_versoes'), HK.db.list('categorias_documento', { order: 'ordem', asc: true })]);
+    D = { docs, versoes, cats };
   }
 
   const proxVersao = (atual) => {
@@ -66,21 +65,15 @@
   }
 
   function docForm(doc) {
-    const d = doc || { categoria: st.categoria || '', status: 'Não solicitado', responsavel_id: HK.state.me ? HK.state.me.id : '' };
+    const d = doc || { categoria: st.categoria || '', status: 'Em preparação', responsavel_id: HK.state.me ? HK.state.me.id : '' };
     const m = U.modal({
       title: doc ? `Editar · ${doc.nome}` : 'Novo documento', size: 'lg',
       body: `<form class="form" novalidate>
         ${U.field('Nome do documento', `<input type="text" name="nome" required maxlength="200" value="${U.esc(d.nome)}">`, { req: true, full: true })}
         ${U.field('Categoria', `<select name="categoria" required>${U.opts(cats(), d.categoria, { empty: '— selecione —' })}</select>`, { req: true, hint: '<a href="#" data-gerenciar-cat>Criar ou editar categorias</a>' })}
-        ${U.field('Status', `<select name="status" required>${U.opts(STATUS, d.status)}</select>`, { req: true })}
+        ${U.field('Status', `<select name="status" required>${statusOpts(d.status)}</select>`, { req: true })}
         ${U.field('Responsável', `<select name="responsavel_id">${HK.integranteOpts(d.responsavel_id, '— a definir —')}</select>`)}
-        ${U.field('Solicitante', `<input type="text" name="solicitante" placeholder="ex.: BRS, fornecedor, equipe" value="${U.esc(d.solicitante)}">`)}
-        ${U.field('Data da solicitação', `<input type="date" name="data_solicitacao" value="${U.esc(d.data_solicitacao || '')}">`)}
-        ${U.field('Prazo', `<input type="date" name="prazo" value="${U.esc(d.prazo || '')}">`)}
-        ${U.field('Data de envio', `<input type="date" name="data_envio" value="${U.esc(d.data_envio || '')}">`)}
-        ${U.field('Entregável vinculado', `<select name="entregavel_id">${U.opts(D.entregaveis, d.entregavel_id, { empty: '— nenhum —' })}</select>`)}
         ${U.field('Localização do arquivo', `<input type="text" name="localizacao" placeholder="link (Drive, etc.) ou caminho" value="${U.esc(d.localizacao)}">`, { hint: 'Opcional: os anexos de versão ficam no armazenamento do Supabase.' })}
-        <div class="field"><span>Vínculos</span><label class="check"><input type="checkbox" name="vinculado_competicao" ${d.vinculado_competicao ? 'checked' : ''}> Documento exigido pela competição</label></div>
         <div class="field"><span>Acesso</span><label class="check"><input type="checkbox" name="restrito" ${d.restrito ? 'checked' : ''} ${HK.perm.editor() ? '' : 'disabled'}> Restrito (somente editores e administradores)</label>
           <small class="hint">Use para documentos com dados pessoais (ex.: CPF, matrícula). Inclua dados pessoais apenas quando houver solicitação oficial.</small></div>
         ${U.field('Observações', `<textarea name="observacoes" rows="2">${U.esc(d.observacoes)}</textarea>`, { full: true })}
@@ -91,12 +84,10 @@
     });
     const form = m.el.querySelector('form');
     m.el.querySelector('[data-gerenciar-cat]').addEventListener('click', (e) => { e.preventDefault(); gerenciarCategorias(); });
-    form.status.addEventListener('change', () => { if (form.status.value === 'Enviado' && !form.data_envio.value) form.data_envio.value = U.todayISO(); });
     U.bindForm(m, async (v) => {
       const row = {
-        nome: v.nome, categoria: v.categoria, status: v.status, responsavel_id: v.responsavel_id || null, solicitante: v.solicitante || null,
-        data_solicitacao: v.data_solicitacao || null, prazo: v.prazo || null, data_envio: v.data_envio || null,
-        entregavel_id: v.entregavel_id || null, localizacao: v.localizacao || null, vinculado_competicao: !!v.vinculado_competicao, observacoes: v.observacoes || null,
+        nome: v.nome, categoria: v.categoria, status: v.status, responsavel_id: v.responsavel_id || null,
+        localizacao: v.localizacao || null, observacoes: v.observacoes || null,
       };
       if (HK.perm.editor()) row.restrito = !!v.restrito;
       const salvo = doc ? await HK.db.update('documentos', doc.id, row) : await HK.db.insert('documentos', row);
@@ -201,31 +192,17 @@
   function exportar(list) {
     U.download(`documentos-${U.stamp()}.csv`, U.toCSV(list, [
       { label: 'Documento', value: (d) => d.nome }, { label: 'Categoria', value: (d) => d.categoria }, { label: 'Responsável', value: (d) => (d.responsavel_id ? HK.nome(d.responsavel_id) : '') },
-      { label: 'Solicitante', value: (d) => d.solicitante || '' }, { label: 'Data da solicitação', value: (d) => (d.data_solicitacao ? U.fmtDate(d.data_solicitacao) : '') },
-      { label: 'Prazo', value: (d) => (d.prazo ? U.fmtDate(d.prazo) : '') }, { label: 'Status', value: (d) => d.status }, { label: 'Versão', value: (d) => d.versao_atual || '' },
-      { label: 'Data de envio', value: (d) => (d.data_envio ? U.fmtDate(d.data_envio) : '') }, { label: 'Localização', value: (d) => d.localizacao || '' },
-      { label: 'Entregável', value: (d) => ((D.entregaveis.find((e) => e.id === d.entregavel_id) || {}).nome || '') },
-      { label: 'Exigido pela competição', value: (d) => (d.vinculado_competicao ? 'sim' : 'não') }, { label: 'Observações', value: (d) => d.observacoes || '' },
+      { label: 'Status', value: (d) => rotulo(d.status) }, { label: 'Versão', value: (d) => d.versao_atual || '' },
+      { label: 'Localização', value: (d) => d.localizacao || '' }, { label: 'Observações', value: (d) => d.observacoes || '' },
     ]), 'text/csv;charset=utf-8');
   }
 
   function draw(el) {
     const q = U.normalize(st.q);
-    const list = D.docs.filter((d) => (!st.categoria || d.categoria === st.categoria) && (!st.status || d.status === st.status) &&
-      (!st.responsavel || d.responsavel_id === st.responsavel) && (!q || U.normalize(`${d.nome} ${d.solicitante} ${d.observacoes}`).includes(q)));
-    const cnt = (fn) => D.docs.filter(fn).length;
-    const pend = cnt((d) => !['Enviado', 'Aprovado', 'Não solicitado'].includes(d.status));
-    const atras = cnt((d) => d.prazo && U.daysUntil(d.prazo) < 0 && !['Enviado', 'Aprovado'].includes(d.status));
+    const list = D.docs.filter((d) => (!st.categoria || d.categoria === st.categoria) && (!q || U.normalize(`${d.nome} ${d.observacoes}`).includes(q)));
     const nv = (id) => D.versoes.filter((v) => v.documento_id === id).length;
-    const ent = (id) => (D.entregaveis.find((e) => e.id === id) || {}).nome;
 
     el.innerHTML = `
-      <div class="cards cols-4" style="margin-bottom:var(--s5)">
-        ${U.kpi('Documentos', String(D.docs.length), `${cnt((d) => d.status === 'Não solicitado')} ainda não solicitado(s)`)}
-        ${U.kpi('Em andamento', String(pend), 'solicitados, em preparo ou revisão')}
-        ${U.kpi('Enviados ou aprovados', String(cnt((d) => ['Enviado', 'Aprovado'].includes(d.status))), '', { tone: 'good' })}
-        ${(() => { const corr = cnt((d) => d.status === 'Pendente de correção'); const n = corr + atras; return U.kpi('Precisam de atenção', String(n), `${atras} com prazo vencido · ${corr} a corrigir`, { tone: n ? 'critical' : '' }); })()}
-      </div>
       <div class="cat-bar" role="tablist" aria-label="Categorias de documentos">
         <button role="tab" data-cat="" class="${!st.categoria ? 'on' : ''}" aria-selected="${!st.categoria}">Todos <span class="badge">${D.docs.length}</span></button>
         ${cats().map((c) => `<button role="tab" data-cat="${U.esc(c)}" class="${st.categoria === c ? 'on' : ''}" aria-selected="${st.categoria === c}">${U.esc(c)} <span class="badge">${D.docs.filter((d) => d.categoria === c).length}</span></button>`).join('')}
@@ -235,29 +212,25 @@
         ${HK.perm.membro() ? `<button class="btn btn-primary" id="d-new">${U.icon('plus')} ${st.categoria ? `Novo em ${U.esc(st.categoria)}` : 'Novo documento'}</button>` : ''}
         <div class="filters">
           <input type="search" id="d-q" placeholder="Buscar…" value="${U.esc(st.q)}" aria-label="Buscar">
-          <select data-f="status" aria-label="Status">${U.opts(STATUS, st.status, { empty: 'Status: todos' })}</select>
-          <select data-f="responsavel" aria-label="Responsável">${U.opts(HK.state.integrantes, st.responsavel, { empty: 'Responsável: todos' })}</select>
         </div><span class="grow"></span><button class="btn" id="d-csv">${U.icon('download')} CSV</button>
       </div>
-      ${!D.docs.length && !st.categoria ? U.empty('Nenhum documento cadastrado. Guarde aqui qualquer documento da equipe — pesquisas, currículos, edital, entregáveis — com arquivo, responsável, prazo e versões.') :
+      ${!D.docs.length && !st.categoria ? U.empty('Nenhum documento cadastrado. Guarde aqui os documentos do projeto, com arquivo, responsável e versões.') :
         (st.categoria ? [st.categoria] : cats().filter((c) => list.some((d) => d.categoria === c))).map((c) => { const ds = list.filter((d) => d.categoria === c); return `
         <h2 class="section-title cat-title">${U.esc(c)} <span class="badge">${ds.length}</span><small class="muted">${U.esc(CAT_DESC[c] || '')}</small></h2>
-        ${ds.length ? `<div class="table-wrap"><table class="table"><thead><tr><th>Documento</th><th>Arquivo atual</th><th>Responsável</th><th>Prazo</th><th>Status</th><th>Entregável</th><th class="actions"></th></tr></thead><tbody>
-          ${ds.map((d) => { const n = U.daysUntil(d.prazo); const done = ['Enviado', 'Aprovado'].includes(d.status); const uv = ultimaVersao(d.id); return `<tr>
-            <td class="title-cell"><b>${U.esc(d.nome)}</b><small>${d.solicitante ? `solicitado por ${U.esc(d.solicitante)}` : ''}${d.vinculado_competicao ? ' <span class="tag">competição</span>' : ''}${d.restrito ? ' <span class="tag">restrito</span>' : ''}
+        ${ds.length ? `<div class="table-wrap"><table class="table"><thead><tr><th>Documento</th><th>Arquivo atual</th><th>Responsável</th><th>Status</th><th class="actions"></th></tr></thead><tbody>
+          ${ds.map((d) => { const uv = ultimaVersao(d.id); return `<tr>
+            <td class="title-cell"><b>${U.esc(d.nome)}</b><small>${d.restrito ? '<span class="tag">restrito</span>' : ''}
               ${d.localizacao ? ` · ${U.isUrl(d.localizacao) ? U.link(d.localizacao, 'localização') : U.esc(d.localizacao)}` : ''}</small></td>
             <td>${uv && uv.arquivo_path ? `<div class="file-cell"><span class="title-cell"><b title="${U.esc(uv.arquivo_nome)}">${U.esc(uv.versao)} · ${U.esc(uv.arquivo_nome || 'arquivo')}</b><small>${U.fileSize(uv.arquivo_tamanho)} · ${U.fmtDate(U.isoFromTimestamp(uv.criado_em))}</small></span>
                 <span class="file-actions"><button class="btn btn-sm" data-doc-ver="${uv.id}" title="${ehVisualizavel(uv.arquivo_nome) ? 'Abrir no navegador' : 'Este formato pode ser baixado em vez de exibido'}">${U.icon('external')} Visualizar</button><button class="btn btn-sm" data-doc-baixar="${uv.id}">${U.icon('download')} Baixar</button></span></div>`
               : uv && uv.link ? `<a class="btn btn-sm" href="${U.esc(uv.link)}" target="_blank" rel="noopener noreferrer">${U.icon('external')} Abrir link (${U.esc(uv.versao)})</a>`
               : HK.perm.membro() ? `<button class="btn btn-sm" data-anexar="${d.id}">${U.icon('upload')} Anexar</button>` : '<span class="muted">—</span>'}</td>
             <td>${U.esc(d.responsavel_id ? HK.nome(d.responsavel_id) : '—')}</td>
-            <td class="nowrap">${d.prazo ? `${U.fmtDate(d.prazo)}${done ? '' : `<br><small class="${n < 0 ? 'overdue' : n <= 3 ? 'soon' : 'muted'}">${U.prazoLabel(d.prazo)}</small>`}` : '—'}</td>
-            <td>${U.chip(d.status)}${d.data_envio ? `<br><small class="muted">enviado ${U.fmtDate(d.data_envio)}</small>` : ''}</td>
-            <td>${U.esc(ent(d.entregavel_id) || '—')}</td>
+            <td>${U.chip(rotulo(d.status))}</td>
             <td class="actions"><button class="btn btn-sm" data-arquivos="${d.id}" title="Todas as versões e anexar nova">${U.icon('file')} Versões ${nv(d.id)}</button>
               ${HK.perm.canEdit(d) ? `<button class="btn-icon" data-edit="${d.id}" aria-label="Editar">${U.icon('edit')}</button>` : ''}
               ${HK.perm.editor() ? `<button class="btn-icon danger" data-del="${d.id}" aria-label="Excluir">${U.icon('trash')}</button>` : ''}</td></tr>`; }).join('')}
-        </tbody></table></div>` : U.empty(q || st.status || st.responsavel ? 'Nenhum documento desta categoria corresponde aos filtros.' : `Nenhum documento em "${c}" ainda.`, HK.perm.membro() ? `<button class="btn" data-novo-cat="${U.esc(c)}">${U.icon('plus')} Adicionar documento</button>` : '')}`; }).join('') || (list.length ? '' : U.empty('Nenhum documento corresponde aos filtros.'))}`;
+        </tbody></table></div>` : U.empty(q ? 'Nenhum documento desta categoria corresponde aos filtros.' : `Nenhum documento em "${c}" ainda.`, HK.perm.membro() ? `<button class="btn" data-novo-cat="${U.esc(c)}">${U.icon('plus')} Adicionar documento</button>` : '')}`; }).join('') || (list.length ? '' : U.empty('Nenhum documento corresponde aos filtros.'))}`;
 
     const dn = el.querySelector('#d-new'); if (dn) dn.addEventListener('click', () => docForm(null));
     el.querySelectorAll('[data-cat]').forEach((b) => b.addEventListener('click', () => { st.categoria = b.dataset.cat; draw(el); }));
@@ -265,7 +238,6 @@
     el.querySelectorAll('[data-novo-cat]').forEach((b) => b.addEventListener('click', () => docForm(null)));
     el.querySelector('#d-csv').addEventListener('click', () => exportar(list));
     el.querySelector('#d-q').addEventListener('input', U.debounce((e) => { st.q = e.target.value; draw(el); const x = el.querySelector('#d-q'); x.focus(); x.setSelectionRange(x.value.length, x.value.length); }, 250));
-    el.querySelectorAll('[data-f]').forEach((s) => s.addEventListener('change', () => { st[s.dataset.f] = s.value; draw(el); }));
     el.querySelectorAll('[data-edit]').forEach((b) => b.addEventListener('click', () => docForm(D.docs.find((d) => d.id === b.dataset.edit))));
     el.querySelectorAll('[data-arquivos], [data-anexar]').forEach((b) => b.addEventListener('click', () => versoes(b.dataset.arquivos || b.dataset.anexar)));
     const verPorId = (id) => D.versoes.find((v) => v.id === id);

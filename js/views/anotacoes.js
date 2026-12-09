@@ -1,5 +1,5 @@
 /* Anotações — o que fazer (desde 08/12/2026, no lugar de Solicitações). Usa a mesma tabela `tickets`, mas sem número,
- * categoria, quadro nem comentários: só uma lista "a fazer" e "feito", com título, anotação e prazo opcional.
+ * categoria, quadro nem comentários: só uma lista "a fazer" e "feito", com título e anotação, sem datas (pedido do usuário, 08/12/2026).
  * Visitante (com ou sem login) só lê. A tela antiga continua em views/solicitacoes.js, fora do menu. */
 (function (HK) {
   'use strict';
@@ -17,7 +17,6 @@
       body: `<form class="form" novalidate style="grid-template-columns:1fr">
         ${U.field('O que fazer', `<input type="text" name="titulo" required value="${U.esc(n.titulo)}">`, { req: true })}
         ${U.field('Anotação', `<textarea name="descricao" rows="6">${U.esc(n.descricao)}</textarea>`, { hint: 'Detalhes, links, o que já foi visto.' })}
-        ${U.field('Prazo', `<input type="date" name="prazo" value="${U.esc(n.prazo || '')}">`)}
         <label class="nota-check-form"><input type="checkbox" name="importante" ${['Urgente', 'Alta'].includes(n.prioridade) ? 'checked' : ''}> Importante</label></form>`,
       footer: (n0 && HK.perm.canEdit(n0) ? '<button class="btn btn-danger" data-del>Excluir</button><span class="grow"></span>' : '')
         + '<button class="btn" data-close>Cancelar</button><button class="btn btn-primary" data-submit>Salvar</button>',
@@ -29,7 +28,7 @@
     });
     U.bindForm(m, async (v) => {
       const imp = m.el.querySelector('[name=importante]').checked;
-      const row = { titulo: v.titulo, descricao: v.descricao || '', prazo: v.prazo || null, prioridade: imp ? 'Alta' : 'Média' };
+      const row = { titulo: v.titulo, descricao: v.descricao || '', prioridade: imp ? 'Alta' : 'Média' };
       if (n0) await HK.db.update('tickets', n0.id, row);
       else await HK.db.insert('tickets', { ...row, categoria: 'Tarefa', status: 'Nova', solicitante_id: HK.state.me ? HK.state.me.id : null });
       m.close(); U.toast('Anotação salva.'); HK.refresh();
@@ -46,18 +45,17 @@
     const feita = n.status === 'Concluída';
     const pode = HK.perm.canEdit(n);
     const imp = !feita && ['Urgente', 'Alta'].includes(n.prioridade);
-    const prazo = n.prazo && !feita ? `<small class="${U.daysUntil(n.prazo) < 0 ? 'overdue' : 'muted'}">até ${U.fmtDate(n.prazo)}</small>` : '';
     return `<li class="nota${feita ? ' feita' : ''}">
       ${pode ? `<button class="nota-check" data-ok="${n.id}" aria-label="${feita ? 'Marcar como a fazer' : 'Marcar como feito'}" title="${feita ? 'Voltar para a fazer' : 'Marcar como feito'}">${feita ? U.icon('check') : ''}</button>` : `<span class="nota-check" aria-hidden="true">${feita ? U.icon('check') : ''}</span>`}
       <div class="nota-corpo">
-        <div class="nota-titulo">${imp ? '<span class="nota-imp" title="Importante">●</span> ' : ''}${U.esc(n.titulo)} ${prazo}</div>
+        <div class="nota-titulo">${imp ? '<span class="nota-imp" title="Importante">●</span> ' : ''}${U.esc(n.titulo)}</div>
         ${n.descricao ? `<p class="nota-texto">${U.esc(n.descricao)}</p>` : ''}
       </div>
       ${pode ? `<button class="btn-icon" data-ed="${n.id}" aria-label="Editar">${U.icon('edit')}</button>` : ''}</li>`;
   }
 
   function draw(el) {
-    const ord = (a, b) => (PESO[a.prioridade] ?? 2) - (PESO[b.prioridade] ?? 2) || String(a.prazo || '9999').localeCompare(String(b.prazo || '9999')) || String(a.criado_em).localeCompare(String(b.criado_em));
+    const ord = (a, b) => (PESO[a.prioridade] ?? 2) - (PESO[b.prioridade] ?? 2) || String(a.criado_em).localeCompare(String(b.criado_em));
     const afazer = D.filter((n) => ABERTAS.includes(n.status)).sort(ord);
     const feitas = D.filter((n) => n.status === 'Concluída').sort((a, b) => String(b.data_conclusao || b.atualizado_em).localeCompare(String(a.data_conclusao || a.atualizado_em)));
     el.innerHTML = `
