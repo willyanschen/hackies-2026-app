@@ -200,7 +200,6 @@
 
   function loginScreen() {
     const g = gate(`<div class="gate-card">${brandHTML}
-      <h1>Entrar</h1><p class="lead">Entre com a sua conta.</p>
       <form class="form" id="login-form" novalidate style="grid-template-columns:1fr">
         ${U.field('E-mail', '<input type="email" name="email" autocomplete="username" required>', { req: true })}
         ${U.field('Senha', '<input type="password" name="password" autocomplete="current-password" required>', { req: true })}
