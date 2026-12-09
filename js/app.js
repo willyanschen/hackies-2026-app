@@ -29,11 +29,6 @@
   HK.integranteOpts = (sel, empty) => U.opts(HK.state.integrantes, sel, { empty: empty === undefined ? '— selecione —' : empty });
 
   HK.loadRefs = async () => {
-    if (HK.state.anonimo) {   // visitante sem login: só os nomes dos integrantes
-      HK.state.integrantes = await HK.db.list('integrantes');
-      HK.state.categorias = []; HK.state.perfis = []; HK.state.config = {}; HK.state.me = null; HK.state.acessoIds = new Set();
-      return;
-    }
     const [ints, cats, cfg, perfis] = await Promise.all([
       HK.db.list('integrantes'), HK.db.list('categorias_gasto'), HK.db.list('configuracoes'), HK.db.list('perfis'),
     ]);
@@ -205,20 +200,13 @@
 
   function loginScreen() {
     const g = gate(`<div class="gate-card">${brandHTML}
-      <h1>Entrar</h1><p class="lead">Veja o projeto como visitante ou entre com a sua conta da equipe.</p>
-      <button class="btn btn-primary" type="button" id="visitante-btn" style="width:100%">${U.icon('info')} Entrar como visitante</button>
-      <p class="muted" style="font-size:12.5px;margin:var(--s2) 0 var(--s4)">Somente leitura: anotações, custo da garrafa e documentos públicos.</p>
-      <div class="gate-sep"><span>ou entre com a sua conta</span></div>
+      <h1>Entrar</h1><p class="lead">Entre com a sua conta.</p>
       <form class="form" id="login-form" novalidate style="grid-template-columns:1fr">
         ${U.field('E-mail', '<input type="email" name="email" autocomplete="username" required>', { req: true })}
         ${U.field('Senha', '<input type="password" name="password" autocomplete="current-password" required>', { req: true })}
         <button class="btn btn-primary" type="submit">Entrar</button>
         <button class="btn btn-ghost" type="button" id="forgot">Esqueci minha senha</button>
       </form></div>`);
-    g.querySelector('#visitante-btn').addEventListener('click', () => {
-      try { localStorage.setItem('hk_visitante', '1'); } catch (e) { /* sem armazenamento: vale só nesta visita */ }
-      entrarVisitante();
-    });
     const form = g.querySelector('#login-form');
     form.addEventListener('submit', async (e) => {
       e.preventDefault();
@@ -227,7 +215,8 @@
       const v = U.formValues(form);
       const btn = form.querySelector('[type=submit]');
       btn.disabled = true; btn.textContent = 'Entrando…';
-      try { await HK.db.signIn(v.email, v.password); try { localStorage.removeItem('hk_visitante'); } catch (e2) { /* */ } await afterLogin(); }
+      try { localStorage.removeItem('hk_visitante'); } catch (e2) { /* */ }
+      try { await HK.db.signIn(v.email, v.password); await afterLogin(); }
       catch (err) { U.toast(U.errMsg(err), 'error'); btn.disabled = false; btn.textContent = 'Entrar'; }
     });
     g.querySelector('#forgot').addEventListener('click', async () => {
@@ -270,7 +259,7 @@
     U.$('#userbox').innerHTML = `
       <div class="userchip"><span class="avatar">${U.esc(ini)}</span>
         <span class="who"><b>${U.esc(p.nome || p.email)}</b><small>${HK.PAPEIS[p.papel] || p.papel}${HK.state.me || HK.perm.visitante() ? '' : ' · sem integrante vinculado'}</small></span></div>
-      ${HK.db.mode === 'supabase' && !HK.state.anonimo ? `<button class="btn-icon" id="pwd-btn" title="Alterar senha" aria-label="Alterar senha">${U.icon('key')}</button>` : ''}
+      ${HK.db.mode === 'supabase' && !HK.perm.visitante() ? `<button class="btn-icon" id="pwd-btn" title="Alterar senha" aria-label="Alterar senha">${U.icon('key')}</button>` : ''}
       <button class="btn-icon" id="logout-btn" title="Sair" aria-label="Sair">${U.icon('logout')}</button>`;
     U.$('#sidebar-foot').innerHTML = HK.db.mode === 'demo'
       ? `<span class="chip chip-warning" title="Modo demonstração"><i class="dot"></i><span>Modo demonstração</span></span>`
@@ -286,10 +275,7 @@
       });
     }
     // o aviso azul de visitante saiu em 08/12/2026 (pedido do usuário); o botão de sair, no topo, volta para a tela de entrada
-    U.$('#logout-btn').addEventListener('click', () => {
-      if (HK.state.anonimo) { try { localStorage.removeItem('hk_visitante'); } catch (e) { /* */ } location.reload(); return; }
-      HK.db.signOut().then(() => location.reload());
-    });
+    U.$('#logout-btn').addEventListener('click', () => HK.db.signOut().then(() => location.reload()));
     const pwd = U.$('#pwd-btn'); if (pwd) pwd.addEventListener('click', HK.changePassword);
     U.$('#menu-btn').addEventListener('click', () => { U.$('#sidebar').classList.add('open'); U.$('#scrim').hidden = false; });
     U.$('#scrim').addEventListener('click', closeSidebar);
@@ -297,29 +283,9 @@
     HK.render();
   }
 
-  /** Visitante sem login: lê pelo papel anon do Supabase (políticas só de leitura, migração 9 do schema.sql). */
-  async function entrarVisitante() {
-    HK.state.anonimo = true;
-    HK.state.profile = { id: null, nome: 'Visitante', email: '', papel: 'visitante', ativo: true };
-    try { await HK.loadRefs(); }
-    catch (e) {
-      console.error(e);
-      try { localStorage.removeItem('hk_visitante'); } catch (e2) { /* */ }
-      HK.state.anonimo = false; HK.state.profile = null;
-      loginScreen();
-      U.toast('O acesso de visitante ainda não foi liberado no banco. Entre com a sua conta.', 'error');
-      return;
-    }
-    shell();
-  }
-
   async function afterLogin() {
     const s = await HK.db.session();
-    if (!s) {
-      let vis = false; try { vis = localStorage.getItem('hk_visitante') === '1'; } catch (e) { /* */ }
-      return HK.db.mode === 'supabase' && vis ? entrarVisitante() : loginScreen();
-    }
-    HK.state.anonimo = false;
+    if (!s) return loginScreen();
     const profile = await HK.db.profile(s.user.id);
     if (!profile || !profile.ativo) return pendingScreen(profile || { email: s.user.email });
     HK.state.profile = profile;
