@@ -53,9 +53,7 @@
             ${hist.length ? `<ul class="timeline">${hist.slice(0, 8).map((h) => { const x = HK.histTexto(h); return `<li>${U.icon(h.acao === 'INSERT' ? 'plus' : h.acao === 'DELETE' ? 'trash' : 'edit')}
               <div><b>${U.esc(x.quem)}</b> ${U.esc(x.texto)}${x.detalhe ? `<small>${U.esc(x.detalhe)}</small>` : ''}<small>${U.relTime(h.em)}</small></div></li>`; }).join('')}</ul>` : U.empty('Nenhuma alteração registrada ainda.')}
           </div>`}
-        </div>
-        ${vis ? '' : `<p class="muted" style="margin-top:var(--s5)">Conhecimento técnico (pesquisas, decisões, diário): vault Obsidian <b>${U.esc((window.HK_CONFIG || {}).obsidianVault || 'HACKIES 2026')}</b> —
-          <a href="${U.esc(HK.obsidianHref('00 - Painel Principal'))}">abrir o Painel Principal no Obsidian</a>.</p>`}`;
+        </div>`;
     },
   };
 })(window.HK = window.HK || {});
