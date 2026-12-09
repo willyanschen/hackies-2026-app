@@ -23,7 +23,7 @@
       const prazos = [
         ...entregaveis.filter((e) => e.prazo && !['Concluído', 'Enviado'].includes(e.status)).map((e) => ({ tipo: 'Entregável', nome: e.nome, prazo: e.prazo, status: e.status, href: '#/entregaveis' })),
         ...documentos.filter((d) => d.prazo && !['Enviado', 'Aprovado'].includes(d.status)).map((d) => ({ tipo: 'Documento', nome: d.nome, prazo: d.prazo, status: d.status, href: '#/documentos' })),
-        ...pend.filter((t) => t.prazo).map((t) => ({ tipo: 'Solicitação', nome: `${HK.ticketId(t.numero)} ${t.titulo}`, prazo: t.prazo, status: t.status, href: `#/solicitacoes?t=${t.id}` })),
+        ...pend.filter((t) => t.prazo).map((t) => ({ tipo: 'Anotação', nome: t.titulo, prazo: t.prazo, status: 'a fazer', href: '#/anotacoes' })),
       ].sort((a, b) => a.prazo.localeCompare(b.prazo)).slice(0, 7);
       const prox = prazos.find((p) => U.daysUntil(p.prazo) >= 0);
 
@@ -40,7 +40,7 @@
 
         <h2 class="section-title">Atalhos</h2>
         <div class="cards ${vis ? 'cols-4' : 'cols-6'}">
-          <a class="shortcut" href="#/solicitacoes">${U.icon('inbox')}<span>Solicitações</span></a>
+          <a class="shortcut" href="#/anotacoes">${U.icon('inbox')}<span>Anotações</span></a>
           <a class="shortcut" href="#/custos">${U.icon('wallet')}<span>Custo da garrafa<small>por garrafa, em US$</small></span></a>
           <a class="shortcut" href="#/documentos">${U.icon('file')}<span>Documentos</span></a>
           <a class="shortcut" href="#/entregaveis">${U.icon('flag')}<span>Entregáveis</span></a>
@@ -50,7 +50,7 @@
 
         <h2 class="section-title">Situação atual</h2>
         <div class="cards cols-4">
-          ${U.kpi('Solicitações pendentes', String(pend.length), urg ? `<span class="overdue">${urg} urgente${urg > 1 ? 's' : ''}</span>` : 'nenhuma urgente', { icon: 'inbox', tone: urg ? 'critical' : '' })}
+          ${U.kpi('Anotações a fazer', String(pend.length), urg ? `<span class="overdue">${urg} importante${urg > 1 ? 's' : ''}</span>` : 'nenhuma urgente', { icon: 'inbox', tone: urg ? 'critical' : '' })}
           ${U.kpi('Custo mínimo da garrafa', usd(cg.min, 0), 'lote de produção · só peças', { icon: 'wallet' })}
           ${U.kpi('Custo médio da garrafa', usd(cg.media, 0), 'entre o mínimo e o máximo', { icon: 'chart' })}
           ${U.kpi('Custo máximo da garrafa', usd(cg.max, 0), '<a href="#/custos">uma garrafa só · ver a lista</a>', { icon: 'wallet' })}
@@ -65,23 +65,21 @@
           </div>
           <div class="card"><div class="card-head">${U.icon('flag')}<h3>Situação dos entregáveis</h3><a href="#/entregaveis" class="btn btn-sm btn-ghost">Abrir</a></div>
             ${entregaveis.length ? `<ul class="list">${entregaveis.map((e) => { const [ok, tot] = nTarefas(e.id); return `<li>
-              <span class="grow"><b>${U.esc(e.nome)}</b><small>${U.esc(e.etapa || '')}${e.prazo ? ` · ${U.fmtDate(e.prazo)}` : ''} · ${tot ? `${ok}/${tot} solicitações concluídas` : 'sem solicitações'} · ${nDocs(e.id)} doc.</small></span>
+              <span class="grow"><b>${U.esc(e.nome)}</b><small>${U.esc(e.etapa || '')}${e.prazo ? ` · ${U.fmtDate(e.prazo)}` : ''} · ${tot ? `${ok}/${tot} anotações feitas` : 'sem anotações'} · ${nDocs(e.id)} doc.</small></span>
               ${U.chip(e.status)}</li>`; }).join('')}</ul>` : U.empty('Nenhum entregável cadastrado.')}
           </div>
         </div>
 
         <div class="cards cols-2">
-          <div class="card"><div class="card-head">${U.icon('inbox')}<h3>Solicitações que precisam de atenção</h3><a href="#/solicitacoes" class="btn btn-sm btn-ghost">Abrir</a></div>
+          <div class="card"><div class="card-head">${U.icon('inbox')}<h3>O que fazer</h3><a href="#/anotacoes" class="btn btn-sm btn-ghost">Abrir</a></div>
             ${pend.length ? `<ul class="list">${pend.sort((a, b) => PRIO[a.prioridade] - PRIO[b.prioridade] || a.criado_em.localeCompare(b.criado_em)).slice(0, 6).map((t) => `<li>
-              <span class="kcard-id">${HK.ticketId(t.numero)}</span>
-              <span class="grow"><a href="#/solicitacoes?t=${t.id}"><b>${U.esc(t.titulo)}</b></a><small>${U.esc(t.categoria)} · ${U.esc(HK.nome(t.solicitante_id))} · ${U.esc(t.status)}</small></span>
-              ${U.chip(t.prioridade)}</li>`).join('')}</ul>` : U.empty('Nenhuma solicitação pendente.')}
+              <span class="grow"><a href="#/anotacoes"><b>${U.esc(t.titulo)}</b></a>${t.prazo ? `<small>até ${U.fmtDate(t.prazo)}</small>` : ''}</span>
+              ${['Urgente', 'Alta'].includes(t.prioridade) ? U.chip('Importante', 'warning') : ''}</li>`).join('')}</ul>` : U.empty('Nada pendente.')}
           </div>
-          ${vis ? `<div class="card"><div class="card-head">${U.icon('check')}<h3>Concluídas recentemente</h3><a href="#/solicitacoes" class="btn btn-sm btn-ghost">Abrir</a></div>
+          ${vis ? `<div class="card"><div class="card-head">${U.icon('check')}<h3>Feito recentemente</h3><a href="#/anotacoes" class="btn btn-sm btn-ghost">Abrir</a></div>
             ${(() => { const feitas = tickets.filter((t) => t.status === 'Concluída').sort((a, b) => String(b.data_conclusao || '').localeCompare(String(a.data_conclusao || ''))).slice(0, 6);
-              return feitas.length ? `<ul class="list">${feitas.map((t) => `<li><span class="kcard-id">${HK.ticketId(t.numero)}</span>
-              <span class="grow"><a href="#/solicitacoes?t=${t.id}"><b>${U.esc(t.titulo)}</b></a><small>${U.esc(t.categoria)}${t.data_conclusao ? ` · concluída em ${U.fmtDate(t.data_conclusao)}` : ''}</small></span>
-              ${U.chip(t.status)}</li>`).join('')}</ul>` : U.empty('Nenhuma solicitação concluída ainda.'); })()}
+              return feitas.length ? `<ul class="list">${feitas.map((t) => `<li><span class="grow"><a href="#/anotacoes"><b>${U.esc(t.titulo)}</b></a><small>${t.data_conclusao ? `feito em ${U.fmtDate(t.data_conclusao)}` : ''}</small></span>
+              ${U.chip(t.status)}</li>`).join('')}</ul>` : U.empty('Nada concluído ainda.'); })()}
           </div>` : `<div class="card"><div class="card-head">${U.icon('history')}<h3>Últimas atualizações</h3><a href="#/admin/historico" class="btn btn-sm btn-ghost">Histórico</a></div>
             ${hist.length ? `<ul class="timeline">${hist.slice(0, 8).map((h) => { const x = HK.histTexto(h); return `<li>${U.icon(h.acao === 'INSERT' ? 'plus' : h.acao === 'DELETE' ? 'trash' : 'edit')}
               <div><b>${U.esc(x.quem)}</b> ${U.esc(x.texto)}${x.detalhe ? `<small>${U.esc(x.detalhe)}</small>` : ''}<small>${U.relTime(h.em)}</small></div></li>`; }).join('')}</ul>` : U.empty('Nenhuma alteração registrada ainda.')}

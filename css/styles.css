@@ -620,3 +620,22 @@ body.apr-max-aberto { overflow: hidden; }
   .apg-passo { min-height: 55vh; }
   .apg-abertura h2 { font-size: 21px; }
 }
+
+/* Anotações (08/12/2026): lista "a fazer" e "feito" */
+.notas { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; }
+.nota { display: flex; align-items: flex-start; gap: var(--s3); padding: var(--s3) 0; border-top: 1px solid var(--border); }
+.nota:first-child { border-top: 0; padding-top: 0; }
+.nota-check { flex: none; width: 22px; height: 22px; margin-top: 1px; border-radius: 6px; border: 1.5px solid var(--border-strong); background: transparent; color: var(--accent-ink); display: grid; place-items: center; cursor: pointer; padding: 0; }
+.nota-check .ic { width: 14px; height: 14px; }
+button.nota-check:hover { border-color: var(--accent); }
+.nota.feita .nota-check { background: var(--accent); border-color: var(--accent); }
+.nota-corpo { flex: 1; min-width: 0; }
+.nota-titulo { font-weight: 600; line-height: 1.35; }
+.nota-titulo small { font-weight: 400; margin-left: var(--s1); }
+.nota.feita .nota-titulo { color: var(--text-3); text-decoration: line-through; font-weight: 500; }
+.nota-imp { color: var(--warning); font-size: 11px; vertical-align: 1px; }
+.nota-texto { margin: var(--s1) 0 0; color: var(--text-2); font-size: 13px; white-space: pre-line; overflow-wrap: anywhere; }
+.nota.feita .nota-texto { display: none; }
+.nota-check-form { display: flex; align-items: center; gap: var(--s2); font-size: 13px; color: var(--text-2); }
+.gate-sep { display: flex; align-items: center; gap: var(--s3); color: var(--text-3); font-size: 12px; margin-bottom: var(--s3); }
+.gate-sep::before, .gate-sep::after { content: ""; flex: 1; height: 1px; background: var(--border); }

@@ -61,7 +61,7 @@
   function draw(el) {
     const prazoTxt = (iso, done) => { if (!iso) return '—'; const n = U.daysUntil(iso); return `${U.fmtDate(iso)}${done ? '' : ` <small class="${n < 0 ? 'overdue' : n <= 3 ? 'soon' : 'muted'}">${U.prazoLabel(iso)}</small>`}`; };
     el.innerHTML = `
-      <div class="toolbar"><p class="muted" style="margin:0">Materiais obrigatórios conforme o guia "Desafios e Premiações" v1.1 (p. 2). O trabalho de cada entregável é pedido e acompanhado em <a href="#/solicitacoes">Solicitações</a>.</p>
+      <div class="toolbar"><p class="muted" style="margin:0">Materiais obrigatórios conforme o guia "Desafios e Premiações" v1.1 (p. 2). O que falta fazer fica em <a href="#/anotacoes">Anotações</a>.</p>
         <span class="grow"></span>${HK.perm.editor() ? `<button class="btn" id="e-new">${U.icon('plus')} Novo entregável</button>` : ''}</div>
       ${D.ent.length ? `<div class="cards cols-3">${D.ent.map((e) => {
         const ts = D.tickets.filter((t) => t.entregavel_id === e.id);
@@ -77,12 +77,11 @@
             <div><dt>Status</dt><dd>${pode ? `<select data-est="${e.id}" aria-label="Status do entregável" style="min-height:32px;padding:0 var(--s2)">${U.opts(ST_ENT, e.status)}</select>` : U.chip(e.status)}</dd></div></dl>
           ${e.descricao ? `<p class="muted" style="font-size:12.5px">${U.esc(e.descricao)}</p>` : ''}
           <div class="entregavel-foot">
-            <div style="font-size:12.5px;margin-bottom:var(--s2)">Solicitações: <b>${abertas}</b> aberta(s) · <b>${feitas}</b> concluída(s) de ${ts.length}</div>
+            <div style="font-size:12.5px;margin-bottom:var(--s2)">Anotações ligadas: <b>${abertas}</b> a fazer · <b>${feitas}</b> feita(s) de ${ts.length}</div>
             ${U.progress(ts.length ? (feitas / ts.length) * 100 : 0, ts.length && feitas === ts.length ? 'good' : '')}
             ${docsHtml(docs, e.id)}
             <div class="inline-row" style="margin-top:var(--s4)">
-              ${HK.perm.membro() ? `<a class="btn btn-sm" href="#/solicitacoes?novo=1&entregavel=${e.id}">${U.icon('plus')} Solicitar tarefa</a>` : ''}
-              ${ts.length ? `<a class="btn btn-sm btn-ghost" href="#/solicitacoes?entregavel=${e.id}">Ver solicitações</a>` : ''}</div>
+              <a class="btn btn-sm btn-ghost" href="#/anotacoes">Ver anotações</a></div>
           </div></div>`; }).join('')}</div>` : U.empty('Nenhum entregável cadastrado.')}`;
 
     const on = (sel, fn) => el.querySelectorAll(sel).forEach((b) => b.addEventListener('click', () => fn(b)));
