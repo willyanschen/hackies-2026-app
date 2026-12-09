@@ -284,13 +284,8 @@
       U.$('#demo-reset').addEventListener('click', async () => {
         if (await U.confirm('Apagar todos os dados do modo demonstração neste navegador?', { danger: true, okLabel: 'Apagar' })) { HK.db.resetAll(); location.reload(); }
       });
-    } else if (HK.perm.visitante()) {
-      U.$('#banner').innerHTML = `<div class="banner banner-visitante">${U.icon('info')}
-        <span><b>Acesso de visitante:</b> você pode ver o projeto, mas não cria nem altera nada.</span>
-        ${HK.state.anonimo ? '<button class="btn btn-sm" id="entrar-conta">Entrar com a minha conta</button>' : ''}</div>`;
-      const ec = U.$('#entrar-conta');
-      if (ec) ec.addEventListener('click', () => { try { localStorage.removeItem('hk_visitante'); } catch (e) { /* */ } location.reload(); });
     }
+    // o aviso azul de visitante saiu em 08/12/2026 (pedido do usuário); o botão de sair, no topo, volta para a tela de entrada
     U.$('#logout-btn').addEventListener('click', () => {
       if (HK.state.anonimo) { try { localStorage.removeItem('hk_visitante'); } catch (e) { /* */ } location.reload(); return; }
       HK.db.signOut().then(() => location.reload());
