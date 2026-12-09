@@ -120,7 +120,7 @@
     // "Gastos do projeto" saiu do menu em 01/12/2026, a pedido de Willyans; a tela (views/gastos.js) e os dados continuam guardados
     { route: 'custos', label: 'Custo da garrafa', icon: 'wallet', view: 'custos' },
     { route: 'documentos', label: 'Documentos', icon: 'file', view: 'documentos' },
-    { route: 'entregaveis', label: 'Entregáveis', icon: 'flag', view: 'entregaveis' },
+    // "Entregáveis" saiu do menu em 08/12/2026, a pedido de Willyans; a tela (views/entregaveis.js) e os dados continuam guardados
     { sep: true },
     { route: 'apresentacao', label: 'Apresentação', icon: 'slides', view: 'apresentacao' },
     { route: 'admin', label: 'Administração', icon: 'settings', view: 'admin', equipe: true },
@@ -207,7 +207,7 @@
     const g = gate(`<div class="gate-card">${brandHTML}
       <h1>Entrar</h1><p class="lead">Veja o projeto como visitante ou entre com a sua conta da equipe.</p>
       <button class="btn btn-primary" type="button" id="visitante-btn" style="width:100%">${U.icon('info')} Entrar como visitante</button>
-      <p class="muted" style="font-size:12.5px;margin:var(--s2) 0 var(--s4)">Somente leitura: anotações, entregáveis e documentos públicos.</p>
+      <p class="muted" style="font-size:12.5px;margin:var(--s2) 0 var(--s4)">Somente leitura: anotações, custo da garrafa e documentos públicos.</p>
       <div class="gate-sep"><span>ou entre com a sua conta</span></div>
       <form class="form" id="login-form" novalidate style="grid-template-columns:1fr">
         ${U.field('E-mail', '<input type="email" name="email" autocomplete="username" required>', { req: true })}

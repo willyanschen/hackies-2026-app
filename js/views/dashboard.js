@@ -8,8 +8,8 @@
   HK.views.dashboard = {
     async render(el, route, alive) {
       const vis = HK.perm.visitante(); // visitante: vê tudo, menos o histórico (RLS não libera) e o vault local
-      const [tickets, entregaveis, documentos, hist] = await Promise.all([
-        HK.db.list('tickets'), HK.db.list('entregaveis', { order: 'prazo', asc: true }),
+      const [tickets, documentos, hist] = await Promise.all([
+        HK.db.list('tickets'),
         HK.db.list('documentos'), vis ? [] : HK.db.list('historico', { limit: 10 }),
       ]);
       if (!alive()) return;
@@ -17,19 +17,16 @@
       // custo estimado da garrafa (views/custos.js); os gastos da equipe saíram do painel em 01/12/2026
       const cg = HK.custosGarrafa.resumo(), usd = HK.custosGarrafa.usd;
       const pend = tickets.filter((t) => ['Nova', 'Em análise', 'Em andamento'].includes(t.status));
-      const urg = pend.filter((t) => t.prioridade === 'Urgente').length;
+      const urg = pend.filter((t) => ['Urgente', 'Alta'].includes(t.prioridade)).length;
 
       // prazos de todas as áreas
       const prazos = [
-        ...entregaveis.filter((e) => e.prazo && !['Concluído', 'Enviado'].includes(e.status)).map((e) => ({ tipo: 'Entregável', nome: e.nome, prazo: e.prazo, status: e.status, href: '#/entregaveis' })),
         ...documentos.filter((d) => d.prazo && !['Enviado', 'Aprovado'].includes(d.status)).map((d) => ({ tipo: 'Documento', nome: d.nome, prazo: d.prazo, status: d.status, href: '#/documentos' })),
         ...pend.filter((t) => t.prazo).map((t) => ({ tipo: 'Anotação', nome: t.titulo, prazo: t.prazo, status: 'a fazer', href: '#/anotacoes' })),
       ].sort((a, b) => a.prazo.localeCompare(b.prazo)).slice(0, 7);
       const prox = prazos.find((p) => U.daysUntil(p.prazo) >= 0);
 
       const prazoCls = (iso) => { const n = U.daysUntil(iso); return n < 0 ? 'overdue' : n <= 3 ? 'soon' : 'muted'; };
-      const nTarefas = (eid) => { const ts = tickets.filter((t) => t.entregavel_id === eid && t.status !== 'Não realizada'); return [ts.filter((t) => t.status === 'Concluída').length, ts.length]; };
-      const nDocs = (eid) => documentos.filter((d) => d.entregavel_id === eid).length;
 
       el.innerHTML = `
         <div class="card hero">
@@ -39,11 +36,10 @@
         </div>
 
         <h2 class="section-title">Atalhos</h2>
-        <div class="cards ${vis ? 'cols-4' : 'cols-6'}">
+        <div class="cards cols-3">
           <a class="shortcut" href="#/anotacoes">${U.icon('inbox')}<span>Anotações</span></a>
           <a class="shortcut" href="#/custos">${U.icon('wallet')}<span>Custo da garrafa<small>por garrafa, em US$</small></span></a>
           <a class="shortcut" href="#/documentos">${U.icon('file')}<span>Documentos</span></a>
-          <a class="shortcut" href="#/entregaveis">${U.icon('flag')}<span>Entregáveis</span></a>
           ${vis ? '' : `<a class="shortcut" href="#/apresentacao">${U.icon('slides')}<span>Apresentação<small>pitch D02</small></span></a>
           <a class="shortcut" href="${U.esc(HK.obsidianHref('00 - Painel Principal'))}" title="Abre o vault no Obsidian (precisa do Obsidian instalado com o vault)">${U.icon('book')}<span>Vault Obsidian</span></a>`}
         </div>
@@ -56,21 +52,13 @@
           ${U.kpi('Custo máximo da garrafa', usd(cg.max, 0), '<a href="#/custos">uma garrafa só · ver a lista</a>', { icon: 'wallet' })}
         </div>
 
-        <div class="cards cols-2">
+        <div class="cards cols-3">
           <div class="card"><div class="card-head">${U.icon('clock')}<h3>Próximos prazos</h3></div>
             ${prazos.length ? `<ul class="list">${prazos.map((p) => `<li><span class="tag">${p.tipo}</span>
               <span class="grow"><a href="${p.href}"><b>${U.esc(p.nome)}</b></a><small>${U.esc(p.status)}</small></span>
               <span class="nowrap right"><b class="num">${U.fmtDate(p.prazo)}</b><br><small class="${prazoCls(p.prazo)}">${U.prazoLabel(p.prazo)}</small></span></li>`).join('')}</ul>`
               : U.empty('Nenhum prazo em aberto.')}
           </div>
-          <div class="card"><div class="card-head">${U.icon('flag')}<h3>Situação dos entregáveis</h3><a href="#/entregaveis" class="btn btn-sm btn-ghost">Abrir</a></div>
-            ${entregaveis.length ? `<ul class="list">${entregaveis.map((e) => { const [ok, tot] = nTarefas(e.id); return `<li>
-              <span class="grow"><b>${U.esc(e.nome)}</b><small>${U.esc(e.etapa || '')}${e.prazo ? ` · ${U.fmtDate(e.prazo)}` : ''} · ${tot ? `${ok}/${tot} anotações feitas` : 'sem anotações'} · ${nDocs(e.id)} doc.</small></span>
-              ${U.chip(e.status)}</li>`; }).join('')}</ul>` : U.empty('Nenhum entregável cadastrado.')}
-          </div>
-        </div>
-
-        <div class="cards cols-2">
           <div class="card"><div class="card-head">${U.icon('inbox')}<h3>O que fazer</h3><a href="#/anotacoes" class="btn btn-sm btn-ghost">Abrir</a></div>
             ${pend.length ? `<ul class="list">${pend.sort((a, b) => PRIO[a.prioridade] - PRIO[b.prioridade] || a.criado_em.localeCompare(b.criado_em)).slice(0, 6).map((t) => `<li>
               <span class="grow"><a href="#/anotacoes"><b>${U.esc(t.titulo)}</b></a>${t.prazo ? `<small>até ${U.fmtDate(t.prazo)}</small>` : ''}</span>
